@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Happy New Year 🎉</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --card:#0f1724;
+      --accent:#ffd166;
+      --muted:#9aa6c3;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+    body{
+      background: radial-gradient(ellipse at 30% 20%, rgba(255,209,102,0.07), transparent 10%),
+                  linear-gradient(180deg,#071028 0%, var(--bg) 60%);
+      color:#eef2ff;
+      -webkit-font-smoothing:antialiased;
+      display:flex;align-items:center;justify-content:center;padding:24px;
+    }
+
+    .card{
+      width:100%;max-width:980px;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.03));
+      border-radius:18px;padding:28px;position:relative;overflow:hidden;box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+
+    header{display:flex;align-items:center;gap:18px}
+    .logo{
+      width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,#ffd166,#ff6b6b);display:flex;align-items:center;justify-content:center;font-weight:800;color:#102027;font-size:20px;box-shadow:0 8px 30px rgba(255,107,107,0.12), inset 0 -6px 20px rgba(255,255,255,0.06);
+    }
+
+    h1{margin:0;font-size:36px;letter-spacing:-1px}
+    p.lead{color:var(--muted);margin:8px 0 0}
+
+    .stage{display:flex;gap:28px;margin-top:20px;align-items:center}
+    .greeting{flex:1}
+    .countdown{min-width:240px;background:rgba(255,255,255,0.02);padding:16px;border-radius:12px;text-align:center}
+    .countdown .numbers{display:flex;gap:8px;justify-content:center}
+    .countdown .num{background:rgba(255,255,255,0.03);padding:10px 12px;border-radius:8px;min-width:44px;font-weight:700;font-size:20px}
+    .small{font-size:12px;color:var(--muted);margin-top:6px}
+
+    /* fireworks canvas covers back of card */
+    canvas#fx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+    .btn{background:linear-gradient(180deg,#ffd166,#ff6b6b);color:#07202a;padding:10px 14px;border-radius:10px;border:none;font-weight:700;cursor:pointer}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+
+    footer{display:flex;justify-content:space-between;align-items:center;margin-top:20px;color:var(--muted);font-size:13px}
+
+    /* confetti pieces */
+    .confetti{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+
+    @media (max-width:720px){
+      .stage{flex-direction:column}
+      h1{font-size:28px}
+    }
+
+    /* reduced motion accessibility */
+    @media (prefers-reduced-motion: reduce){
+      .btn{transition:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="card" role="main" aria-live="polite">
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <div style="position:relative;z-index:2">
+      <header>
+        <div class="logo">2026</div>
+        <div>
+          <h1>Happy New Year ✨</h1>
+          <p class="lead">Wishing you a bright and joyful 2026 — full of new adventures, growth, and good vibes.</p>
+        </div>
+      </header>
+
+      <div class="stage">
+        <div class="greeting">
+          <h2 style="margin:18px 0 6px">Let's celebrate!</h2>
+          <p style="margin:0 0 8px;color:var(--muted)">Click the fireworks button, or watch the automatic show. You can toggle confetti and sound below.</p>
+
+          <div class="controls">
+            <button id="fireBtn" class="btn">Launch Fireworks</button>
+            <button id="confettiBtn" class="btn ghost">Toggle Confetti</button>
+            <button id="soundBtn" class="btn ghost">Toggle Sound</button>
+          </div>
+        </div>
+
+        <div class="countdown" aria-hidden="false">
+          <div style="font-weight:700;color:var(--accent);font-size:18px">Countdown to New Year</div>
+          <div class="numbers" id="numbers" aria-hidden="true">
+            <div class="num" id="days">--</div>
+            <div class="num" id="hours">--</div>
+            <div class="num" id="mins">--</div>
+            <div class="num" id="secs">--</div>
+          </div>
+          <div class="small">days &nbsp; hours &nbsp; minutes &nbsp; seconds</div>
+        </div>
+      </div>
+
+      <footer>
+        <div>Made with ❤️ — Enjoy 2026!</div>
+        <div style="font-size:12px;color:var(--muted)">Tip: press <strong>F</strong> to trigger fireworks</div>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    // ====== Basic fireworks/confetti system (no external libs) ======
+    const canvas = document.getElementById('fx');
+    const ctx = canvas.getContext('2d');
+    let W, H;
+    function resize(){
+      W = canvas.width = canvas.clientWidth * devicePixelRatio;
+      H = canvas.height = canvas.clientHeight * devicePixelRatio;
+      ctx.scale(devicePixelRatio, devicePixelRatio);
+    }
+    resize();
+    window.addEventListener('resize', ()=>{ resize(); });
+
+    // particles
+    const particles = [];
+    function rand(min,max){return Math.random()*(max-min)+min}
+    function hue(){return Math.floor(rand(0,360))}
+
+    class Particle{
+      constructor(x,y, vx, vy, life, size, color){
+        this.x=x;this.y=y;this.vx=vx;this.vy=vy;this.life=life;this.size=size;this.color=color;this.age=0;
+      }
+      update(dt){
+        this.age += dt;
+        this.vy += 0.06; // gravity
+        this.x += this.vx; this.y += this.vy;
+      }
+      draw(ctx){
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.beginPath();
+        ctx.fillStyle = this.color;
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // launch a burst of particles
+    function burst(x,y, count=40){
+      const baseHue = hue();
+      for(let i=0;i<count;i++){
+        const a = rand(0,Math.PI*2);
+        const s = Math.cos(rand(0,Math.PI/2))*rand(1,5)+2;
+        const vx = Math.cos(a)*s;
+        const vy = Math.sin(a)*s;
+        const color = `hsl(${baseHue + rand(-30,30)}, 90%, ${rand(45,65)}%)`;
+        particles.push(new Particle(x, y, vx, vy, rand(800,1300), rand(1.3,3.2), color));
+      }
+    }
+
+    // confetti pieces (squares) for a longer celebration
+    const confetti = [];
+    function spawnConfetti(){
+      for(let i=0;i<28;i++){
+        confetti.push({
+          x: rand(0, canvas.clientWidth),
+          y: rand(-50, canvas.clientHeight/2),
+          vx: rand(-0.4,0.4),
+          vy: rand(1,3),
+          size: rand(6,12),
+          color: `hsl(${rand(0,360)},70%,55%)`,
+          rot: rand(0,Math.PI*2),
+          rotV: rand(-0.08,0.08)
+        });
+      }
+    }
+
+    let last = performance.now();
+    function loop(now){
+      const dt = Math.min(40, now - last) / 16.67; // approx frames
+      last = now;
+      ctx.clearRect(0,0,canvas.clientWidth, canvas.clientHeight);
+
+      // update + draw particles
+      for(let i=particles.length-1;i>=0;i--){
+        const p = particles[i];
+        p.update(dt);
+        p.draw(ctx);
+        if(p.age > p.life) particles.splice(i,1);
+      }
+
+      // confetti
+      for(let i=confetti.length-1;i>=0;i--){
+        const c = confetti[i];
+        c.x += c.vx * dt * 2;
+        c.y += c.vy * dt * 2;
+        c.vy += 0.02 * dt;
+        c.rot += c.rotV * dt;
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.size/2, -c.size/2, c.size, c.size*0.6);
+        ctx.restore();
+        if(c.y > canvas.clientHeight + 50) confetti.splice(i,1);
+      }
+
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    // controls
+    const fireBtn = document.getElementById('fireBtn');
+    const confettiBtn = document.getElementById('confettiBtn');
+    const soundBtn = document.getElementById('soundBtn');
+    let confOn = false; let soundOn = false;
+
+    fireBtn.addEventListener('click', ()=>{
+      // launch multiple bursts
+      const cx = canvas.clientWidth/2;
+      for(let i=0;i<6;i++){
+        setTimeout(()=>{ burst(rand(60, canvas.clientWidth-60), rand(60, canvas.clientHeight/3), Math.floor(rand(20,80))) }, i*180);
+      }
+      if(confOn) spawnConfetti();
+      if(soundOn) playPop();
+    });
+
+    confettiBtn.addEventListener('click', ()=>{ confOn = !confOn; confettiBtn.classList.toggle('ghost'); confettiBtn.textContent = confOn? 'Confetti: ON' : 'Toggle Confetti'; if(confOn) spawnConfetti(); });
+    soundBtn.addEventListener('click', ()=>{ soundOn = !soundOn; soundBtn.textContent = soundOn? 'Sound: ON' : 'Toggle Sound'; });
+
+    // keyboard shortcut
+    window.addEventListener('keydown', (e)=>{ if(e.key.toLowerCase()==='f') fireBtn.click(); });
+
+    // simple sound using WebAudio
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
+    function playPop(){
+      if(!AudioCtx) return;
+      audioCtx = audioCtx || new AudioCtx();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.value = 400 + Math.random()*600;
+      g.gain.value = 0.0001;
+      o.connect(g); g.connect(audioCtx.destination);
+      const now = audioCtx.currentTime;
+      g.gain.linearRampToValueAtTime(0.35, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+      o.start(now); o.stop(now + 0.6);
+    }
+
+    // small automatic show when page loads
+    window.addEventListener('load', ()=>{
+      setTimeout(()=>{ fireBtn.click(); }, 900);
+      setTimeout(()=>{ if(confOn) spawnConfetti(); }, 1500);
+    });
+
+    // ====== Countdown logic ======
+    // target: Jan 1, 2026 00:00:00 (local timezone)
+    const target = new Date('2026-01-01T00:00:00');
+    const daysEl = document.getElementById('days');
+    const hoursEl = document.getElementById('hours');
+    const minsEl = document.getElementById('mins');
+    const secsEl = document.getElementById('secs');
+
+    function updateCountdown(){
+      const now = new Date();
+      let diff = Math.max(0, target - now);
+      const s = Math.floor(diff/1000) % 60;
+      const m = Math.floor(diff/60000) % 60;
+      const h = Math.floor(diff/3600000) % 24;
+      const d = Math.floor(diff/86400000);
+      daysEl.textContent = String(d).padStart(2,'0');
+      hoursEl.textContent = String(h).padStart(2,'0');
+      minsEl.textContent = String(m).padStart(2,'0');
+      secsEl.textContent = String(s).padStart(2,'0');
+    }
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+  </script>
+</body>
+</html>
+, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    
+</body>
+</html>
